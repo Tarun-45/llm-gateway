@@ -22,7 +22,7 @@ Run `python gateway.py serve` and open `http://127.0.0.1:8000` in your browser. 
 
 Push this folder to a Git repository connected to Render. In the Render dashboard, select **New → Blueprint**, then connect the repository. The included `render.yaml` sets up a single free web service with Groq's GPT-OSS 20B and 120B models.
 
-Enter your Groq key as `LLM_API_KEY` and set `CHAT_ACCESS_CODE` to a long, randomly generated password. Enter that access code on the deployed chat page. Render provides the public URL after the build succeeds.
+Enter your Groq key as `LLM_API_KEY` in Render. Render provides the public URL after the build succeeds. Visitors can send questions using the service's Groq quota.
 
 ## Ask over HTTP
 
@@ -33,7 +33,7 @@ $body = @{messages = @(@{role = 'user'; content = 'What is an API?'})} | Convert
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/chat -ContentType 'application/json' -Body $body
 ```
 
-The response includes the answer in `message.content`, the selected tier, and the model ID. To send a follow-up, include the earlier user and assistant messages before the new question. When access protection is configured, send the code in the `X-Chat-Access` header. Model calls may incur provider charges.
+The response includes the answer in `message.content`, the selected tier, and the model ID. To send a follow-up, include the earlier user and assistant messages before the new question. Model calls may incur provider charges.
 
 ## Compare routing policies
 

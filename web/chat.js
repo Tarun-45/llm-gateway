@@ -1,6 +1,5 @@
 const form = document.querySelector("#chat");
 const question = document.querySelector("#question");
-const code = document.querySelector("#code");
 const send = document.querySelector("#send");
 const reset = document.querySelector("#reset");
 const status = document.querySelector("#status");
@@ -9,19 +8,8 @@ const transcript = document.querySelector("#messages");
 const history = [];
 const offline = window.location.protocol === "file:";
 
-function requireCode() {
-  document.querySelector("#access").hidden = false;
-  code.disabled = false;
-  code.required = true;
-}
-
 if (offline) {
   document.querySelector("#preview").hidden = false;
-} else {
-  fetch("/config")
-    .then((response) => response.json())
-    .then((config) => { if (config.access_code_required) requireCode(); })
-    .catch(() => {});
 }
 
 function showMessage(label, content, role) {
@@ -99,18 +87,12 @@ form.addEventListener("submit", async (event) => {
   window.scrollTo(0, document.body.scrollHeight);
 
   try {
-    const headers = { "Content-Type": "application/json" };
-    if (code.value) headers["X-Chat-Access"] = code.value.trim();
     const response = await fetch("/v1/chat", {
       method: "POST",
-      headers,
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [...history, user] }),
     });
     const result = await response.json();
-    if (response.status === 401) {
-      requireCode();
-      code.focus();
-    }
     if (!response.ok) throw new Error(result.error || "The request failed.");
     history.push(user, result.message);
     const card = showMessage(result.model, result.message.content, "assistant");

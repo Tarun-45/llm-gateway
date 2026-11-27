@@ -11,26 +11,22 @@
   <header class="bar">
     <span class="mark" aria-hidden="true">◇</span>
     <span class="brand">LLM Gateway</span>
-    <button id="reset" type="button">New chat</button>
+    <button id="reset" type="button"><span aria-hidden="true">＋</span> New chat</button>
   </header>
   <main>
     <section id="intro">
-      <h1>Ask anything.</h1>
-      <p>The gateway picks a model for your question.</p>
+      <h1>What’s on your <em>mind?</em></h1>
+      <p>Ask a question and see which model answers, how long it took, and what it cost.</p>
       <p id="preview" hidden>Offline preview. Send a question to see a sample reply.</p>
       <div class="suggestions">
-        <button type="button" data-question="What is an API?">What is an API?</button>
-        <button type="button" data-question="Explain how a database index works.">How does a database index work?</button>
+        <button type="button" data-question="What is an API?"><span>Explain a concept</span>What is an API?</button>
+        <button type="button" data-question="Explain how a database index works."><span>Explore a topic</span>How does a database index work?</button>
       </div>
     </section>
     <section id="messages" aria-label="Conversation" role="log"></section>
   </main>
   <footer>
     <form id="chat">
-      <div id="access" hidden>
-        <label for="code">Access code</label>
-        <input id="code" type="password" autocomplete="off" disabled>
-      </div>
       <label for="question">Your question</label>
       <div class="composer">
         <textarea id="question" rows="2" maxlength="12000" placeholder="Type a question…" required></textarea>

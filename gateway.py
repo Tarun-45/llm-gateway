@@ -1,5 +1,4 @@
 import argparse
-import hmac
 import json
 import os
 from functools import partial
@@ -21,13 +20,11 @@ ASSETS = {
 }
 
 
-def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access_code="", *, prices=None):
+def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", *, prices=None):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/health":
                 return self.reply(200, {"status": "ok"})
-            if self.path == "/config":
-                return self.reply(200, {"access_code_required": bool(access_code)})
             asset = ASSETS.get(self.path)
             if asset is None:
                 return self.reply(404, {"error": "Unknown endpoint"})
@@ -37,11 +34,6 @@ def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access
         def do_POST(self):
             if self.path != "/v1/chat":
                 return self.reply(404, {"error": "Unknown endpoint"})
-            supplied_code = self.headers.get("X-Chat-Access", "")
-            if access_code and not hmac.compare_digest(
-                supplied_code.encode("utf-8"), access_code.encode("utf-8")
-            ):
-                return self.reply(401, {"error": "Enter the correct access code and try again."})
             try:
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= 65536:
@@ -146,14 +138,11 @@ def main():
         parser.error("Set these environment variables first: " + ", ".join(missing))
     ask_model = partial(call_model, os.environ["LLM_BASE_URL"], os.environ["LLM_API_KEY"])
     answer_models = {"cheap": os.environ["CHEAP_MODEL"], "great": os.environ["GREAT_MODEL"]}
-    access_code = os.environ.get("CHAT_ACCESS_CODE", "").strip()
-    if args.host != "127.0.0.1" and not access_code:
-        parser.error("Set CHAT_ACCESS_CODE before listening on a non-loopback address.")
     try:
         prices = parse_prices(os.environ.get("MODEL_PRICES_JSON", "{}"))
     except ValueError as error:
         parser.error(str(error))
-    serve(ask_model, os.environ["ROUTER_MODEL"], answer_models, args.port, args.host, access_code, prices=prices)
+    serve(ask_model, os.environ["ROUTER_MODEL"], answer_models, args.port, args.host, prices=prices)
 
 
 if __name__ == "__main__":
