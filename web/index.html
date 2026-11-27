@@ -11,9 +11,14 @@
   <header class="bar">
     <span class="mark" aria-hidden="true">◇</span>
     <span class="brand">LLM Gateway</span>
+    <nav class="views" aria-label="Workspace">
+      <button id="chat-view" type="button" aria-pressed="true">Chat</button>
+      <button id="usage-view" type="button" aria-pressed="false">Usage</button>
+    </nav>
     <button id="reset" type="button"><span aria-hidden="true">＋</span> New chat</button>
   </header>
   <main>
+    <div id="conversation">
     <section id="intro">
       <h1>What’s on your <em>mind?</em></h1>
       <p>Ask a question and see which model answers, how long it took, and what it cost.</p>
@@ -24,8 +29,14 @@
       </div>
     </section>
     <section id="messages" aria-label="Conversation" role="log"></section>
+    </div>
+    <section id="usage" hidden aria-labelledby="usage-title">
+      <h1 id="usage-title">Usage</h1>
+      <p id="usage-total" role="status"></p>
+      <div id="usage-list"></div>
+    </section>
   </main>
-  <footer>
+  <footer id="chat-footer">
     <form id="chat">
       <label for="question">Your question</label>
       <div class="composer">
@@ -35,5 +46,12 @@
       <p id="status" role="status"></p>
     </form>
   </footer>
+  <dialog id="call-drawer" aria-labelledby="drawer-title">
+    <header class="drawer-header">
+      <h2 id="drawer-title">Response details</h2>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </header>
+    <div id="drawer-content"></div>
+  </dialog>
 </body>
 </html>

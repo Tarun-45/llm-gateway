@@ -36,6 +36,9 @@ body {
 .brand { font-weight: 700; }
 #reset { margin-left: auto; }
 #reset span { color: var(--accent); }
+.views { display: flex; gap: .25rem; margin-left: clamp(0rem, 3vw, 2rem); }
+.views button { background: transparent; border-color: transparent; color: var(--muted); }
+.views button[aria-pressed="true"] { background: #30234c; color: var(--accent); }
 main, form { width: min(100% - 2rem, 49rem); margin-inline: auto; }
 main { flex: 1; padding-block: 2rem; }
 #intro { padding-block: clamp(2rem, 10vh, 6rem) 1rem; text-align: center; }
@@ -66,3 +69,37 @@ textarea { flex: 1; min-width: 0; resize: vertical; max-height: 32vh; background
 #send { color: #21143b; background: var(--accent); border-color: transparent; font-weight: 750; }
 #send:hover { background: #d7c9ff; }
 #status { min-height: 1.4rem; margin: .3rem 0 0; font-size: .9rem; }
+.response-details { margin-top: .9rem; color: var(--accent); font-size: .9rem; }
+#usage h1 { font-size: clamp(2.4rem, 6vw, 3.5rem); }
+#usage-total { margin: 1rem 0 1.5rem; }
+#usage-list h2 { font-size: 1.1rem; overflow-wrap: anywhere; }
+#usage-list details p { margin-top: .75rem; }
+#call-drawer {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(100%, 29rem);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 1.3rem;
+  background: #1a1829;
+  color: inherit;
+  border: 0;
+  border-left: 1px solid var(--line);
+}
+#call-drawer[open] { animation: drawer-in 180ms ease-out; }
+#call-drawer::backdrop { background: #090711b8; }
+.drawer-header { display: flex; gap: .75rem; align-items: center; justify-content: space-between; }
+.drawer-header h2 { margin: 0; font-size: 1.25rem; }
+.drawer-header form { width: auto; margin: 0; }
+#drawer-content p, #drawer-content li { overflow-wrap: anywhere; }
+#drawer-content ul { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .7rem; }
+#drawer-content li { border: 1px solid var(--line); border-radius: .75rem; padding: .85rem; line-height: 1.65; }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  #call-drawer[open] { animation: none; }
+}
+@media (max-width: 34rem) {
+  .bar { flex-wrap: wrap; }
+  .views { order: 1; flex-basis: 100%; margin-left: 0; }
+}

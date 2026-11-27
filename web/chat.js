@@ -6,6 +6,11 @@ const status = document.querySelector("#status");
 const intro = document.querySelector("#intro");
 const transcript = document.querySelector("#messages");
 const history = [];
+const responses = [];
+const chatView = document.querySelector("#chat-view");
+const usageView = document.querySelector("#usage-view");
+const usageList = document.querySelector("#usage-list");
+const drawer = document.querySelector("#call-drawer");
 const offline = window.location.protocol === "file:";
 
 if (offline) {
@@ -24,14 +29,17 @@ function showMessage(label, content, role) {
   return card;
 }
 
-function showCallDetails(card, result) {
-  const cost = (value) => value == null ? "cost unavailable" : `$${value.toFixed(8)} estimated`;
-  const time = (value) => `${(value / 1000).toFixed(2)} s`;
-  const details = document.createElement("details");
-  const summary = document.createElement("summary");
+const cost = (value) => value == null ? "cost unavailable" : `$${value.toFixed(8)} estimated`;
+const time = (value) => `${(value / 1000).toFixed(2)} s`;
+
+function responseSummary(result) {
   const tier = result.tier === "cheap" ? "Cheap tier" : "Great tier";
-  summary.textContent = `${tier} · ${time(result.latency_ms)} · ${cost(result.cost_usd)}`;
-  details.append(summary);
+  return `${tier} · ${result.model} · ${time(result.latency_ms)} · ${cost(result.cost_usd)}`;
+}
+
+function showCallDetails(result) {
+  const summary = document.createElement("p");
+  summary.textContent = responseSummary(result);
   const list = document.createElement("ul");
   for (const call of result.attempts) {
     const row = document.createElement("li");
@@ -44,9 +52,57 @@ function showCallDetails(card, result) {
     if (call.status !== "ok") row.textContent += ` · ${call.status.replaceAll("_", " ")}`;
     list.append(row);
   }
-  details.append(list);
-  card.append(details);
+  document.querySelector("#drawer-content").replaceChildren(summary, list);
+  drawer.showModal();
 }
+
+function detailsButton(result) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "response-details";
+  button.textContent = "Response details";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.addEventListener("click", () => showCallDetails(result));
+  return button;
+}
+
+function renderUsage() {
+  const calls = responses.flatMap(({ result }) => result.attempts);
+  const known = calls.filter((call) => call.cost_usd != null);
+  const total = known.length ? known.reduce((sum, call) => sum + call.cost_usd, 0) : null;
+  const missing = calls.length - known.length;
+  const totalLabel = missing ? "Known cost" : "Total cost";
+  document.querySelector("#usage-total").textContent = responses.length
+    ? `${responses.length} ${responses.length === 1 ? "reply" : "replies"} · ${totalLabel} ${cost(total)}${missing ? ` · ${missing} calls without pricing` : ""}`
+    : "Send a question to see the usage for this chat.";
+  usageList.replaceChildren(...responses.map(({ prompt, result }) => {
+    const row = document.createElement("article");
+    const heading = document.createElement("h2");
+    heading.textContent = prompt;
+    const stats = document.createElement("p");
+    stats.textContent = responseSummary(result);
+    const answer = document.createElement("details");
+    const label = document.createElement("summary");
+    label.textContent = "Read answer";
+    const text = document.createElement("p");
+    text.textContent = result.message.content;
+    answer.append(label, text);
+    row.append(heading, stats, detailsButton(result), answer);
+    return row;
+  }));
+}
+
+function switchView(showUsage) {
+  document.querySelector("#conversation").hidden = showUsage;
+  document.querySelector("#chat-footer").hidden = showUsage;
+  document.querySelector("#usage").hidden = !showUsage;
+  chatView.setAttribute("aria-pressed", String(!showUsage));
+  usageView.setAttribute("aria-pressed", String(showUsage));
+}
+
+chatView.addEventListener("click", () => switchView(false));
+usageView.addEventListener("click", () => switchView(true));
+renderUsage();
 
 document.querySelectorAll("[data-question]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -57,6 +113,9 @@ document.querySelectorAll("[data-question]").forEach((button) => {
 
 reset.addEventListener("click", () => {
   history.length = 0;
+  responses.length = 0;
+  renderUsage();
+  switchView(false);
   transcript.replaceChildren();
   intro.hidden = false;
   question.value = "";
@@ -96,10 +155,14 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(result.error || "The request failed.");
     history.push(user, result.message);
     const card = showMessage(result.model, result.message.content, "assistant");
-    showCallDetails(card, result);
+    card.append(detailsButton(result));
+    responses.push({ prompt: content, result });
+    renderUsage();
     question.value = "";
     status.textContent = "";
-    window.scrollTo(0, document.body.scrollHeight);
+    if (chatView.getAttribute("aria-pressed") === "true") {
+      window.scrollTo(0, document.body.scrollHeight);
+    }
   } catch (error) {
     pending.remove();
     intro.hidden = history.length > 0;
