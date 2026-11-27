@@ -1,14 +1,17 @@
 import json
 import logging
 import os
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import altair as alt
 import streamlit as st
 
 
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://127.0.0.1:8000").rstrip("/")
 POLICIES = {"Automatic": "auto", "Cheap model": "cheap", "Strong model": "great"}
+BENCHMARK_POLICIES = {"cheap": "Always Cheap", "great": "Always Strong", "auto": "Automatic"}
 
 
 def ask_gateway(messages, policy):
@@ -73,6 +76,72 @@ def show_usage(requests):
             show_response_details(result)
 
 
+def show_benchmark():
+    st.header("Routing benchmark")
+    report_path = Path(__file__).with_name("benchmark-results.json")
+    if not report_path.is_file():
+        st.info("No published benchmark run is available.")
+        return
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    st.caption(
+        f"Live gateway run · {report['completed_at'][:10]} UTC · "
+        "Same prompts and fresh context for every policy"
+    )
+    rows = []
+    for policy, label in BENCHMARK_POLICIES.items():
+        scored = [task for task in report["details"][policy] if task["passed"] is not None]
+        passed = sum(task["passed"] for task in scored)
+        missing_costs = sum(task["cost_usd"] is None for task in scored)
+        rows.append({
+            "Policy": label,
+            "Pass rate": passed / len(scored),
+            "Passed": f"{passed}/{len(scored)}",
+            "Recorded cost (USD)": round(sum(task["cost_usd"] or 0 for task in scored), 8),
+            "Missing costs": missing_costs,
+            "Request errors": sum(task["error"] is not None for task in scored),
+        })
+
+    st.caption(
+        "The chart compares the 10 automatically scored tasks. Two code tasks require human "
+        "review and are excluded from both axes. Recorded cost includes router calls when returned "
+        "by the gateway. A missing cost makes that policy's total a lower bound."
+    )
+    chart = (
+        alt.Chart(alt.Data(values=rows))
+        .mark_circle(size=180, opacity=0.9)
+        .encode(
+            x=alt.X("Recorded cost (USD):Q", axis=alt.Axis(format="$.6f")),
+            y=alt.Y("Pass rate:Q", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1.05])),
+            color=alt.Color("Policy:N", sort=list(BENCHMARK_POLICIES.values())),
+            tooltip=[
+                "Policy:N", "Passed:N", alt.Tooltip("Pass rate:Q", format=".0%"),
+                alt.Tooltip("Recorded cost (USD):Q", format="$.8f"), "Missing costs:Q", "Request errors:Q",
+            ],
+        )
+    )
+    st.altair_chart(chart)
+    st.table([
+        {**row, "Pass rate": f"{row['Pass rate']:.0%}",
+         "Recorded cost (USD)": f"${row['Recorded cost (USD)']:.8f}"}
+        for row in rows
+    ])
+
+    strong, automatic = rows[1:]
+    strong_cost = strong["Recorded cost (USD)"]
+    gap = (automatic["Pass rate"] - strong["Pass rate"]) * 100
+    if strong_cost and not (strong["Missing costs"] or automatic["Missing costs"]):
+        change = (automatic["Recorded cost (USD)"] / strong_cost - 1) * 100
+        st.write(f"Automatic vs. Always Strong · {change:+.1f}% cost · {gap:+.0f} percentage points in pass rate")
+    elif strong_cost and not strong["Missing costs"] and automatic["Recorded cost (USD)"] > strong_cost:
+        change = (automatic["Recorded cost (USD)"] / strong_cost - 1) * 100
+        st.write(
+            f"Automatic vs. Always Strong · at least {change:.1f}% higher cost · "
+            f"{gap:+.0f} percentage points in pass rate"
+        )
+    else:
+        st.info("A complete cost comparison against Always Strong needs a run with all costs recorded.")
+
+
 def main():
     st.set_page_config(page_title="LLM Gateway")
     st.title("LLM Gateway")
@@ -80,8 +149,11 @@ def main():
     state.setdefault("requests", [])
     state.setdefault("chat_start", len(state.requests) - len(state.get("messages", [])) // 2)
 
-    view = st.sidebar.radio("View", ["Chat", "Usage"])
+    view = st.sidebar.radio("View", ["Chat", "Usage", "Benchmark"])
     policy = POLICIES[st.sidebar.selectbox("Routing policy", list(POLICIES))]
+    if view == "Benchmark":
+        show_benchmark()
+        return
     if view == "Usage":
         show_usage(state.requests)
         return

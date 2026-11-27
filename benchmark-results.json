@@ -1,0 +1,334 @@
+{
+  "mode": "live",
+  "completed_at": "2026-11-27T14:53:28+00:00",
+  "details": {
+    "cheap": [
+      {
+        "task": "definition",
+        "passed": true,
+        "error": null,
+        "cost_usd": 2.0625e-05,
+        "latency_ms": 211.288,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "http",
+        "passed": true,
+        "error": null,
+        "cost_usd": 2.8125e-05,
+        "latency_ms": 234.6,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "python",
+        "passed": true,
+        "error": null,
+        "cost_usd": 2.145e-05,
+        "latency_ms": 158.079,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "json",
+        "passed": true,
+        "error": null,
+        "cost_usd": 2.6025e-05,
+        "latency_ms": 282.5,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "math",
+        "passed": true,
+        "error": null,
+        "cost_usd": 2.0399999999999998e-05,
+        "latency_ms": 149.514,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "binary",
+        "passed": true,
+        "error": null,
+        "cost_usd": 4.26e-05,
+        "latency_ms": 263.639,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "probability",
+        "passed": true,
+        "error": null,
+        "cost_usd": 3.9975e-05,
+        "latency_ms": 278.063,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "logic",
+        "passed": true,
+        "error": null,
+        "cost_usd": 2.9625e-05,
+        "latency_ms": 308.639,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "python_trace",
+        "passed": true,
+        "error": null,
+        "cost_usd": 8.6025e-05,
+        "latency_ms": 433.019,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "sql_reasoning",
+        "passed": true,
+        "error": null,
+        "cost_usd": 6.0899999999999996e-05,
+        "latency_ms": 418.994,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "dedupe_code",
+        "passed": null,
+        "error": null,
+        "cost_usd": 0.00017744999999999998,
+        "latency_ms": 818.814,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "debug_code",
+        "passed": null,
+        "error": null,
+        "cost_usd": 0.00015705,
+        "latency_ms": 746.731,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      }
+    ],
+    "great": [
+      {
+        "task": "definition",
+        "passed": true,
+        "error": null,
+        "cost_usd": 4.7850000000000004e-05,
+        "latency_ms": 282.972,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "http",
+        "passed": true,
+        "error": null,
+        "cost_usd": 4.6049999999999994e-05,
+        "latency_ms": 334.015,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "python",
+        "passed": true,
+        "error": null,
+        "cost_usd": 3.6899999999999996e-05,
+        "latency_ms": 247.83,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "json",
+        "passed": true,
+        "error": null,
+        "cost_usd": 4.8450000000000005e-05,
+        "latency_ms": 334.107,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "math",
+        "passed": true,
+        "error": null,
+        "cost_usd": 3.6e-05,
+        "latency_ms": 298.243,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "binary",
+        "passed": true,
+        "error": null,
+        "cost_usd": 7.08e-05,
+        "latency_ms": 419.12,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "probability",
+        "passed": false,
+        "error": null,
+        "cost_usd": 6.555e-05,
+        "latency_ms": 359.314,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "logic",
+        "passed": true,
+        "error": null,
+        "cost_usd": 8.565e-05,
+        "latency_ms": 457.622,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "python_trace",
+        "passed": true,
+        "error": null,
+        "cost_usd": 0.00013005,
+        "latency_ms": 555.394,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "sql_reasoning",
+        "passed": true,
+        "error": null,
+        "cost_usd": 8.88e-05,
+        "latency_ms": 328.388,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "dedupe_code",
+        "passed": null,
+        "error": null,
+        "cost_usd": 0.0004173,
+        "latency_ms": 1901.582,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "debug_code",
+        "passed": null,
+        "error": null,
+        "cost_usd": 0.00030809999999999995,
+        "latency_ms": 1182.48,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      }
+    ],
+    "auto": [
+      {
+        "task": "definition",
+        "passed": true,
+        "error": null,
+        "cost_usd": 5.992499999999999e-05,
+        "latency_ms": 608.727,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "http",
+        "passed": true,
+        "error": null,
+        "cost_usd": 6.562500000000001e-05,
+        "latency_ms": 553.45,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "python",
+        "passed": true,
+        "error": null,
+        "cost_usd": 5.9175e-05,
+        "latency_ms": 528.088,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "json",
+        "passed": true,
+        "error": null,
+        "cost_usd": 6.2025e-05,
+        "latency_ms": 535.458,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "math",
+        "passed": true,
+        "error": null,
+        "cost_usd": 5.0175e-05,
+        "latency_ms": 571.114,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "binary",
+        "passed": true,
+        "error": null,
+        "cost_usd": 8.347499999999998e-05,
+        "latency_ms": 637.749,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "probability",
+        "passed": false,
+        "error": "HTTP 502",
+        "cost_usd": null,
+        "latency_ms": 1196.76
+      },
+      {
+        "task": "logic",
+        "passed": true,
+        "error": null,
+        "cost_usd": 0.00013425,
+        "latency_ms": 1978.969,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "task": "python_trace",
+        "passed": true,
+        "error": null,
+        "cost_usd": 0.000124125,
+        "latency_ms": 883.572,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "sql_reasoning",
+        "passed": true,
+        "error": null,
+        "cost_usd": 0.00013147499999999998,
+        "latency_ms": 763.328,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "dedupe_code",
+        "passed": null,
+        "error": null,
+        "cost_usd": 0.000192975,
+        "latency_ms": 921.857,
+        "tier": "cheap",
+        "model": "openai/gpt-oss-20b"
+      },
+      {
+        "task": "debug_code",
+        "passed": null,
+        "error": null,
+        "cost_usd": 0.00039232499999999995,
+        "latency_ms": 1673.055,
+        "tier": "great",
+        "model": "openai/gpt-oss-120b"
+      }
+    ]
+  }
+}
