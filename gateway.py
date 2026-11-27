@@ -5,7 +5,7 @@ import os
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from router import answer_question, call_model, main as interactive_main
 
@@ -70,8 +70,23 @@ def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access
                     latest["content"], messages[:-1], ask_model,
                     router_model, answer_models, policy=policy,
                 )
-            except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
-                return self.reply(502, {"error": "Could not get an answer from the provider"})
+            except HTTPError as error:
+                self.log_error("Model provider returned HTTP %s", error.code)
+                if error.code in (401, 403):
+                    message = "The model provider denied access. Check LLM_API_KEY in Render."
+                elif error.code == 429:
+                    message = "The model provider reached its request limit. Try again later."
+                elif error.code < 500:
+                    message = f"The model provider rejected the request (HTTP {error.code})."
+                else:
+                    message = f"The model provider is temporarily unavailable (HTTP {error.code})."
+                return self.reply(502, {"error": message})
+            except (URLError, TimeoutError) as error:
+                self.log_error("Model provider connection failed (%s)", type(error).__name__)
+                return self.reply(502, {"error": "Could not reach the model provider. Try again."})
+            except (ValueError, KeyError, IndexError, TypeError) as error:
+                self.log_error("Invalid model provider response (%s)", type(error).__name__)
+                return self.reply(502, {"error": "The model provider returned an invalid response."})
 
             return self.reply(200, {
                 "message": {"role": "assistant", "content": answer},
