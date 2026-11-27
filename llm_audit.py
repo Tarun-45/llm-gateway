@@ -38,7 +38,7 @@ def usage_fields(prices, requested_model, reported_model, usage):
 
 
 def audit_call(path, prices, request_id, stage, route, model, provider,
-               instructions, conversation):
+               instructions, conversation, *, record=None):
     entry = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "request_id": request_id,
@@ -71,8 +71,11 @@ def audit_call(path, prices, request_id, stage, route, model, provider,
         return answer
     finally:
         entry["latency_ms"] = round((perf_counter() - start) * 1000, 3)
-        try:
-            with path.open("a", encoding="utf-8") as log:
-                log.write(json.dumps(entry) + "\n")
-        except OSError:
-            print(f"Could not write LLM audit log for {request_id}.", file=sys.stderr)
+        if record is not None:
+            record(entry)
+        if path is not None:
+            try:
+                with path.open("a", encoding="utf-8") as log:
+                    log.write(json.dumps(entry) + "\n")
+            except OSError:
+                print(f"Could not write LLM audit log for {request_id}.", file=sys.stderr)

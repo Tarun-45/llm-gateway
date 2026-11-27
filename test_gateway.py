@@ -16,13 +16,15 @@ class GatewayTests(unittest.TestCase):
     def test_http_routes_and_answers_an_ordinary_question(self):
         calls = []
 
-        def ask_model(model, instructions, conversation):
+        def ask_model(model, instructions, conversation, observe):
             calls.append((model, instructions, conversation[-1]["content"]))
+            observe(model, {"prompt_tokens": 100, "completion_tokens": 20})
             return "cheap" if model == "router-model" else "An API lets software communicate."
 
         models = {"cheap": "cheap-model", "great": "great-model"}
         with patch("gateway.ThreadingHTTPServer") as server:
-            serve(ask_model, "router-model", models, 8000)
+            serve(ask_model, "router-model", models, 8000,
+                  prices={"router-model": [1, 2], "cheap-model": [2, 3]})
         handler = server.call_args.args[1]
 
         body = json.dumps({"messages": [{"role": "user", "content": "What is an API?"}]}).encode()
@@ -37,6 +39,10 @@ class GatewayTests(unittest.TestCase):
         result = json.loads(payload)
         self.assertEqual(result["tier"], "cheap")
         self.assertEqual(result["message"]["content"], "An API lets software communicate.")
+        self.assertAlmostEqual(result["cost_usd"], 0.0004)
+        self.assertGreaterEqual(result["latency_ms"], 0)
+        self.assertEqual([attempt["stage"] for attempt in result["attempts"]], ["router", "answer"])
+        self.assertEqual([attempt["input_tokens"] for attempt in result["attempts"]], [100, 100])
         self.assertEqual(calls, [
             ("router-model", ROUTING_INSTRUCTIONS, "What is an API?"),
             ("cheap-model", ANSWER_INSTRUCTIONS, "What is an API?"),

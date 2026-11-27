@@ -28,6 +28,10 @@ article { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--line); bor
 article.user { margin-left: clamp(0rem, 8vw, 5rem); background: #202c3a; }
 article h2 { font-size: .9rem; margin: 0 0 .5rem; color: var(--mint); }
 article p { margin: 0; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+details { margin-top: 1rem; color: var(--muted); font-size: .9rem; }
+summary { cursor: pointer; }
+details ul { padding-left: 1.25rem; }
+details li { margin-top: .45rem; overflow-wrap: anywhere; }
 footer { position: sticky; bottom: 0; background: #10141b; border-top: 1px solid var(--line); padding-block: .9rem .35rem; }
 label { display: block; margin-bottom: .4rem; font-size: .9rem; color: var(--muted); }
 #access { margin-bottom: .65rem; }

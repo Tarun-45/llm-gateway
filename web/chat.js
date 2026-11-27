@@ -36,6 +36,30 @@ function showMessage(label, content, role) {
   return card;
 }
 
+function showCallDetails(card, result) {
+  const cost = (value) => value == null ? "cost unavailable" : `$${value.toFixed(8)} estimated`;
+  const time = (value) => `${(value / 1000).toFixed(2)} s`;
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  const tier = result.tier === "cheap" ? "Cheap tier" : "Great tier";
+  summary.textContent = `${tier} · ${time(result.latency_ms)} · ${cost(result.cost_usd)}`;
+  details.append(summary);
+  const list = document.createElement("ul");
+  for (const call of result.attempts) {
+    const row = document.createElement("li");
+    const model = call.reported_model || call.requested_model;
+    const stage = { router: "Routing", answer: "Answer", fallback: "Fallback" }[call.stage];
+    const tokens = call.input_tokens == null || call.output_tokens == null
+      ? "token usage unavailable"
+      : `${call.input_tokens} input / ${call.output_tokens} output tokens`;
+    row.textContent = `${stage} · ${model} · ${time(call.latency_ms)} · ${tokens} · ${cost(call.cost_usd)}`;
+    if (call.status !== "ok") row.textContent += ` · ${call.status.replaceAll("_", " ")}`;
+    list.append(row);
+  }
+  details.append(list);
+  card.append(details);
+}
+
 document.querySelectorAll("[data-question]").forEach((button) => {
   button.addEventListener("click", () => {
     question.value = button.dataset.question;
@@ -89,7 +113,8 @@ form.addEventListener("submit", async (event) => {
     }
     if (!response.ok) throw new Error(result.error || "The request failed.");
     history.push(user, result.message);
-    showMessage(result.model, result.message.content, "assistant");
+    const card = showMessage(result.model, result.message.content, "assistant");
+    showCallDetails(card, result);
     question.value = "";
     status.textContent = "";
     window.scrollTo(0, document.body.scrollHeight);

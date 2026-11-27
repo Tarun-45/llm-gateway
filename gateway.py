@@ -5,8 +5,11 @@ import os
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from time import perf_counter
 from urllib.error import HTTPError, URLError
+from uuid import uuid4
 
+from llm_audit import audit_call, parse_prices
 from router import answer_question, call_model, main as interactive_main
 
 
@@ -18,7 +21,7 @@ ASSETS = {
 }
 
 
-def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access_code=""):
+def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access_code="", *, prices=None):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/health":
@@ -65,10 +68,21 @@ def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access
             except (ValueError, TypeError) as error:
                 return self.reply(400, {"error": str(error)})
 
+            request_id = uuid4().hex
+            attempts = []
+
+            def tracked(stage, route, model, instructions, conversation):
+                return audit_call(
+                    None, prices or {}, request_id, stage, route, model, ask_model,
+                    instructions, conversation, record=attempts.append,
+                )
+
+            start = perf_counter()
             try:
                 route, model, answer = answer_question(
                     latest["content"], messages[:-1], ask_model,
                     router_model, answer_models, policy=policy,
+                    staged_model=tracked,
                 )
             except HTTPError as error:
                 self.log_error("Model provider returned HTTP %s", error.code)
@@ -88,10 +102,15 @@ def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access
                 self.log_error("Invalid model provider response (%s)", type(error).__name__)
                 return self.reply(502, {"error": "The model provider returned an invalid response."})
 
+            costs = [attempt["cost_usd"] for attempt in attempts]
             return self.reply(200, {
                 "message": {"role": "assistant", "content": answer},
                 "tier": route,
                 "model": model,
+                "request_id": request_id,
+                "latency_ms": round((perf_counter() - start) * 1000, 3),
+                "cost_usd": None if None in costs else sum(costs),
+                "attempts": attempts,
             })
 
         def reply(self, status, payload):
@@ -130,7 +149,11 @@ def main():
     access_code = os.environ.get("CHAT_ACCESS_CODE", "").strip()
     if args.host != "127.0.0.1" and not access_code:
         parser.error("Set CHAT_ACCESS_CODE before listening on a non-loopback address.")
-    serve(ask_model, os.environ["ROUTER_MODEL"], answer_models, args.port, args.host, access_code)
+    try:
+        prices = parse_prices(os.environ.get("MODEL_PRICES_JSON", "{}"))
+    except ValueError as error:
+        parser.error(str(error))
+    serve(ask_model, os.environ["ROUTER_MODEL"], answer_models, args.port, args.host, access_code, prices=prices)
 
 
 if __name__ == "__main__":
