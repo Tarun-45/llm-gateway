@@ -28,4 +28,4 @@ services:
     healthCheckPath: /_stcore/health
     envVars:
       - key: GATEWAY_URL
-        sync: false
+        value: https://llm-gateway-jjh6.onrender.com

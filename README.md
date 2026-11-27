@@ -31,7 +31,7 @@ Set `$env:GATEWAY_URL` before starting Streamlit if the gateway runs at a differ
 
 The included `render.yaml` defines two free web services. `llm-gateway` serves the API with Groq's GPT-OSS 20B and 120B models. `llm-gateway-streamlit` serves the Streamlit UI.
 
-Set `LLM_API_KEY` on the gateway service and set `GATEWAY_URL` on the Streamlit service to the gateway's public HTTPS URL. Open the Streamlit service's public URL once its deploy is live. Visitors can send questions using the gateway's Groq quota.
+Set `LLM_API_KEY` on the gateway service. The Blueprint points the Streamlit service at the existing gateway's public HTTPS URL through `GATEWAY_URL`. Update that value when deploying to a different gateway. Visitors can send questions using the gateway's Groq quota.
 
 ## Ask over HTTP
 
