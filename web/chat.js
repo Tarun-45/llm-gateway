@@ -6,12 +6,39 @@ const status = document.querySelector("#status");
 const intro = document.querySelector("#intro");
 const transcript = document.querySelector("#messages");
 const history = [];
-const responses = [];
+const usageStorageKey = "llm-gateway-usage-v1";
+const responses = loadUsage();
+let usageSaveFailed = false;
 const chatView = document.querySelector("#chat-view");
 const usageView = document.querySelector("#usage-view");
 const usageList = document.querySelector("#usage-list");
 const drawer = document.querySelector("#call-drawer");
 const offline = window.location.protocol === "file:";
+
+function loadUsage() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(usageStorageKey));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveResponse(prompt, result) {
+  const saved = loadUsage();
+  for (const entry of saved) {
+    if (!responses.some(({ result }) => result.request_id === entry.result.request_id)) {
+      responses.push(entry);
+    }
+  }
+  responses.push({ prompt, result });
+  try {
+    localStorage.setItem(usageStorageKey, JSON.stringify(responses));
+    usageSaveFailed = false;
+  } catch {
+    usageSaveFailed = true;
+  }
+}
 
 if (offline) {
   document.querySelector("#preview").hidden = false;
@@ -197,7 +224,8 @@ function renderUsage() {
   const totalLabel = missing ? "Known cost" : "Total cost";
   document.querySelector("#usage-total").textContent = responses.length
     ? `${responses.length} ${responses.length === 1 ? "reply" : "replies"} · ${totalLabel} ${cost(total)}${missing ? ` · ${missing} calls without pricing` : ""}`
-    : "Send a question to see the usage for this chat.";
+    : "Send a question to start tracking usage on this browser.";
+  document.querySelector("#usage-save-status").hidden = !usageSaveFailed;
   usageList.replaceChildren(...responses.map(({ prompt, result }) => {
     const row = document.createElement("article");
     const heading = document.createElement("h2");
@@ -217,6 +245,10 @@ function switchView(showUsage) {
   document.querySelector("#conversation").hidden = showUsage;
   document.querySelector("#chat-footer").hidden = showUsage;
   document.querySelector("#usage").hidden = !showUsage;
+  if (showUsage && !usageSaveFailed) {
+    responses.splice(0, responses.length, ...loadUsage());
+    renderUsage();
+  }
   chatView.setAttribute("aria-pressed", String(!showUsage));
   usageView.setAttribute("aria-pressed", String(showUsage));
 }
@@ -234,8 +266,6 @@ document.querySelectorAll("[data-question]").forEach((button) => {
 
 reset.addEventListener("click", () => {
   history.length = 0;
-  responses.length = 0;
-  renderUsage();
   switchView(false);
   transcript.replaceChildren();
   intro.hidden = false;
@@ -277,7 +307,7 @@ form.addEventListener("submit", async (event) => {
     history.push(user, result.message);
     const card = showMessage(result.model, result.message.content, "assistant");
     card.append(detailsButton(result));
-    responses.push({ prompt: content, result });
+    saveResponse(content, result);
     renderUsage();
     question.value = "";
     status.textContent = "";
