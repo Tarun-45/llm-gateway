@@ -17,6 +17,101 @@ if (offline) {
   document.querySelector("#preview").hidden = false;
 }
 
+function inline(element, source) {
+  const parts = source.split(/(\x60[^\x60]+\x60|\*\*[^*]+\*\*)/g);
+  parts.forEach((part, index) => {
+    if (index % 2 === 0) {
+      element.append(part);
+    } else {
+      const code = part.startsWith("\x60");
+      const formatted = document.createElement(code ? "code" : "strong");
+      formatted.textContent = part.slice(code ? 1 : 2, code ? -1 : -2);
+      element.append(formatted);
+    }
+  });
+}
+
+function formatAnswer(source) {
+  const result = document.createElement("div");
+  result.className = "answer-body";
+  const lines = source.split(/\r?\n/);
+  const listItem = /^\s*(?:([-+*])|(\d+)\.)\s+(.*)$/;
+  const rule = /^\s*(?:-{3,}|\*{3,})\s*$/;
+  const tableRule = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/;
+  const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|");
+  let index = 0;
+  const isTable = () => lines[index].includes("|") && tableRule.test(lines[index + 1] || "");
+  while (index < lines.length) {
+    const line = lines[index];
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line);
+    const item = listItem.exec(line);
+    if (!line.trim()) {
+      index++;
+    } else if (line.startsWith("\x60\x60\x60")) {
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      const body = [];
+      index++;
+      while (index < lines.length && !lines[index].startsWith("\x60\x60\x60")) body.push(lines[index++]);
+      code.textContent = body.join("\n");
+      pre.append(code);
+      result.append(pre);
+      index++;
+    } else if (heading) {
+      const title = document.createElement(heading[1].length <= 2 ? "h3" : "h4");
+      inline(title, heading[2]);
+      result.append(title);
+      index++;
+    } else if (rule.test(line)) {
+      result.append(document.createElement("hr"));
+      index++;
+    } else if (isTable()) {
+      const wrap = document.createElement("div");
+      wrap.className = "answer-table";
+      const table = document.createElement("table");
+      const headers = cells(line);
+      const header = table.createTHead().insertRow();
+      headers.forEach((value) => {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        inline(cell, value.trim());
+        header.append(cell);
+      });
+      const body = table.createTBody();
+      index += 2;
+      while (index < lines.length && lines[index].includes("|")) {
+        const row = body.insertRow();
+        const values = cells(lines[index++]);
+        headers.forEach((_, position) => inline(row.insertCell(), (values[position] || "").trim()));
+      }
+      wrap.append(table);
+      result.append(wrap);
+    } else if (item) {
+      const list = document.createElement(item[2] ? "ol" : "ul");
+      if (item[2]) list.start = Number(item[2]);
+      let next = item;
+      while (next && Boolean(next[2]) === Boolean(item[2])) {
+        const li = document.createElement("li");
+        inline(li, next[3]);
+        list.append(li);
+        next = listItem.exec(lines[++index] || "");
+      }
+      result.append(list);
+    } else {
+      const paragraph = document.createElement("p");
+      const body = [line];
+      index++;
+      while (index < lines.length && lines[index].trim() && !/^(?:#|\x60\x60\x60)/.test(lines[index])
+        && !rule.test(lines[index]) && !listItem.test(lines[index]) && !isTable()) {
+        body.push(lines[index++]);
+      }
+      inline(paragraph, body.join("\n"));
+      result.append(paragraph);
+    }
+  }
+  return result;
+}
+
 function showMessage(label, content, role) {
   const card = document.createElement("article");
   card.className = role;
@@ -24,12 +119,14 @@ function showMessage(label, content, role) {
   heading.textContent = label;
   const text = document.createElement("p");
   text.textContent = content;
-  card.append(heading, text);
+  card.append(heading, role === "assistant" ? formatAnswer(content) : text);
   transcript.append(card);
   return card;
 }
 
-const cost = (value) => value == null ? "cost unavailable" : `$${value.toFixed(8)} estimated`;
+const cost = (value, includeLabel = true) => value == null
+  ? "Unavailable"
+  : `$${value.toFixed(8)}${includeLabel ? " estimated" : ""}`;
 const time = (value) => `${(value / 1000).toFixed(2)} s`;
 
 function responseSummary(result) {
@@ -38,22 +135,48 @@ function responseSummary(result) {
 }
 
 function showCallDetails(result) {
-  const summary = document.createElement("p");
-  summary.textContent = responseSummary(result);
+  const summary = metricGrid([
+    ["Answer model", result.model],
+    ["Tier", result.tier === "cheap" ? "Cheap" : "Great"],
+    ["Total time", time(result.latency_ms)],
+    ["Estimated total", cost(result.cost_usd, false)],
+  ]);
   const list = document.createElement("ul");
   for (const call of result.attempts) {
     const row = document.createElement("li");
     const model = call.reported_model || call.requested_model;
     const stage = { router: "Routing", answer: "Answer", fallback: "Fallback" }[call.stage];
-    const tokens = call.input_tokens == null || call.output_tokens == null
-      ? "token usage unavailable"
-      : `${call.input_tokens} input / ${call.output_tokens} output tokens`;
-    row.textContent = `${stage} · ${model} · ${time(call.latency_ms)} · ${tokens} · ${cost(call.cost_usd)}`;
-    if (call.status !== "ok") row.textContent += ` · ${call.status.replaceAll("_", " ")}`;
+    const title = document.createElement("h3");
+    title.textContent = stage;
+    const modelName = document.createElement("p");
+    modelName.textContent = model;
+    const metrics = [
+      ["Time", time(call.latency_ms)],
+      ["Estimated cost", cost(call.cost_usd, false)],
+      ["Input tokens", call.input_tokens?.toLocaleString() ?? "Unavailable"],
+      ["Output tokens", call.output_tokens?.toLocaleString() ?? "Unavailable"],
+    ];
+    if (call.status !== "ok") metrics.push(["Status", call.status.replaceAll("_", " ")]);
+    row.append(title, modelName, metricGrid(metrics));
     list.append(row);
   }
   document.querySelector("#drawer-content").replaceChildren(summary, list);
   drawer.showModal();
+}
+
+function metricGrid(metrics) {
+  const grid = document.createElement("dl");
+  grid.className = "metric-grid";
+  for (const [label, value] of metrics) {
+    const field = document.createElement("div");
+    const term = document.createElement("dt");
+    const data = document.createElement("dd");
+    term.textContent = label;
+    data.textContent = value;
+    field.append(term, data);
+    grid.append(field);
+  }
+  return grid;
 }
 
 function detailsButton(result) {
@@ -84,9 +207,7 @@ function renderUsage() {
     const answer = document.createElement("details");
     const label = document.createElement("summary");
     label.textContent = "Read answer";
-    const text = document.createElement("p");
-    text.textContent = result.message.content;
-    answer.append(label, text);
+    answer.append(label, formatAnswer(result.message.content));
     row.append(heading, stats, detailsButton(result), answer);
     return row;
   }));

@@ -95,6 +95,29 @@ textarea { flex: 1; min-width: 0; resize: vertical; max-height: 32vh; background
 #drawer-content p, #drawer-content li { overflow-wrap: anywhere; }
 #drawer-content ul { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .7rem; }
 #drawer-content li { border: 1px solid var(--line); border-radius: .75rem; padding: .85rem; line-height: 1.65; }
+#drawer-content > .metric-grid { margin-block: 1.25rem; padding: 1rem; background: #26203a; border-radius: .8rem; }
+#drawer-content h3 { margin: 0; font-size: 1rem; }
+#drawer-content li > p { margin: .2rem 0 .8rem; font-size: .875rem; }
+.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; margin: 0; }
+.metric-grid dt { color: var(--muted); font-size: .875rem; }
+.metric-grid dd { margin: .2rem 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.answer-body { line-height: 1.65; overflow-wrap: anywhere; }
+.answer-body > * + * { margin-top: .85rem; }
+.answer-body > p { white-space: normal; }
+.answer-body > p + p { margin-top: .85rem; }
+.answer-body h3, .answer-body h4 { margin-bottom: .35rem; line-height: 1.3; }
+.answer-body h3 { font-size: 1.2rem; }
+.answer-body h4 { font-size: 1.05rem; }
+.answer-body ul, .answer-body ol { padding-left: 1.5rem; }
+.answer-body li + li { margin-top: .3rem; }
+.answer-body code { padding: .12rem .3rem; border-radius: .25rem; background: #302746; }
+.answer-body pre, .answer-table { overflow-x: auto; }
+.answer-body pre { padding: .85rem; background: #110f1c; border-radius: .6rem; }
+.answer-body pre code { padding: 0; background: transparent; }
+.answer-body table { border-collapse: collapse; width: 100%; }
+.answer-body th, .answer-body td { border: 1px solid var(--line); padding: .55rem .7rem; text-align: left; vertical-align: top; }
+.answer-body th { background: #302746; }
+.answer-body hr { border: 0; border-top: 1px solid var(--line); }
 @keyframes drawer-in { from { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
   #call-drawer[open] { animation: none; }
