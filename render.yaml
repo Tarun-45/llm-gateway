@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: llm-gateway
+    runtime: python
+    plan: free
+    buildCommand: python -B -m unittest
+    startCommand: python -B gateway.py serve --host 0.0.0.0
+    healthCheckPath: /health
+    envVars:
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: ROUTER_MODEL
+        value: openai/gpt-oss-20b
+      - key: CHEAP_MODEL
+        value: openai/gpt-oss-20b
+      - key: GREAT_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_API_KEY
+        sync: false
+      - key: CHAT_ACCESS_CODE
+        sync: false

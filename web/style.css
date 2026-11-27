@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #edf2f8;
+  background: #10141b;
+  --muted: #a8b4c4;
+  --line: #303d4e;
+  --mint: #9df0cf;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+.bar { display: flex; align-items: center; gap: .7rem; border-bottom: 1px solid var(--line); padding: .9rem clamp(1rem, 5vw, 4rem); }
+.mark { color: var(--mint); font-size: 1.5rem; }
+.brand { font-weight: 700; }
+#reset { margin-left: auto; }
+main, form { width: min(100% - 2rem, 48rem); margin-inline: auto; }
+main { flex: 1; padding-block: 2rem; }
+#intro { padding-block: clamp(2rem, 13vh, 8rem) 1rem; }
+h1 { font-size: clamp(3rem, 10vw, 6rem); letter-spacing: -.07em; line-height: 1; margin: 0; }
+p { color: var(--muted); line-height: 1.55; }
+.suggestions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; color: inherit; background: #18212c; border: 1px solid var(--line); border-radius: .65rem; padding: .65rem .9rem; }
+button:hover { border-color: var(--mint); }
+button:disabled { opacity: .55; cursor: wait; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+article { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; background: #151d27; }
+article.user { margin-left: clamp(0rem, 8vw, 5rem); background: #202c3a; }
+article h2 { font-size: .9rem; margin: 0 0 .5rem; color: var(--mint); }
+article p { margin: 0; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+footer { position: sticky; bottom: 0; background: #10141b; border-top: 1px solid var(--line); padding-block: .9rem .35rem; }
+label { display: block; margin-bottom: .4rem; font-size: .9rem; color: var(--muted); }
+#access { margin-bottom: .65rem; }
+input, textarea { background: #18212c; border: 1px solid var(--line); color: inherit; border-radius: .6rem; padding: .65rem; }
+.composer { display: flex; align-items: end; gap: .6rem; }
+textarea { flex: 1; min-width: 0; resize: vertical; max-height: 32vh; }
+#send { color: #10271e; background: var(--mint); font-weight: 700; }
+#status { min-height: 1.4rem; margin: .3rem 0 0; font-size: .9rem; }

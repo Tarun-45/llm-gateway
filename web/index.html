@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM Gateway</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./chat.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="mark" aria-hidden="true">◇</span>
+    <span class="brand">LLM Gateway</span>
+    <button id="reset" type="button">New chat</button>
+  </header>
+  <main>
+    <section id="intro">
+      <h1>Ask anything.</h1>
+      <p>The gateway picks a model for your question.</p>
+      <p id="preview" hidden>Offline preview. Send a question to see a sample reply.</p>
+      <div class="suggestions">
+        <button type="button" data-question="What is an API?">What is an API?</button>
+        <button type="button" data-question="Explain how a database index works.">How does a database index work?</button>
+      </div>
+    </section>
+    <section id="messages" aria-label="Conversation" role="log"></section>
+  </main>
+  <footer>
+    <form id="chat">
+      <div id="access" hidden>
+        <label for="code">Access code</label>
+        <input id="code" type="password" autocomplete="off" disabled>
+      </div>
+      <label for="question">Your question</label>
+      <div class="composer">
+        <textarea id="question" rows="2" maxlength="12000" placeholder="Type a question…" required></textarea>
+        <button id="send" type="submit">Send</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+  </footer>
+</body>
+</html>

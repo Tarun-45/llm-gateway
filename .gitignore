@@ -1,0 +1,10 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+*.sqlite*
+llm-audit.jsonl
+demo-results.json
+routing-demo-results.json
+routing-live-results.json
+routing-results.json

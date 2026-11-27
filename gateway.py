@@ -1,0 +1,122 @@
+import argparse
+import hmac
+import json
+import os
+from functools import partial
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import URLError
+
+from router import answer_question, call_model, main as interactive_main
+
+
+WEB_ROOT = Path(__file__).with_name("web")
+ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/chat.js": ("chat.js", "text/javascript; charset=utf-8"),
+}
+
+
+def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", access_code=""):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/health":
+                return self.reply(200, {"status": "ok"})
+            if self.path == "/config":
+                return self.reply(200, {"access_code_required": bool(access_code)})
+            asset = ASSETS.get(self.path)
+            if asset is None:
+                return self.reply(404, {"error": "Unknown endpoint"})
+            filename, content_type = asset
+            self.write_response(200, (WEB_ROOT / filename).read_bytes(), content_type)
+
+        def do_POST(self):
+            if self.path != "/v1/chat":
+                return self.reply(404, {"error": "Unknown endpoint"})
+            supplied_code = self.headers.get("X-Chat-Access", "")
+            if access_code and not hmac.compare_digest(
+                supplied_code.encode("utf-8"), access_code.encode("utf-8")
+            ):
+                return self.reply(401, {"error": "Enter the correct access code and try again."})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 65536:
+                    raise ValueError("Body must contain 1 to 65536 bytes")
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict):
+                    raise ValueError("Body must be a JSON object")
+                messages = data.get("messages")
+                if not isinstance(messages, list) or not messages:
+                    raise ValueError("messages must be a non-empty array")
+                for message in messages:
+                    if (not isinstance(message, dict)
+                            or message.get("role") not in ("user", "assistant")
+                            or not isinstance(message.get("content"), str)):
+                        raise ValueError("Each message needs a user or assistant role and text content")
+                latest = messages[-1]
+                if latest["role"] != "user" or not latest["content"].strip():
+                    raise ValueError("The last message must contain a user question")
+                policy = data.get("policy", "auto")
+                policy = {"routed": "auto", "always-cheap": "cheap",
+                          "always-strong": "great"}.get(policy, policy)
+                if policy not in ("auto", "cheap", "great"):
+                    raise ValueError("Unknown routing policy")
+            except (ValueError, TypeError) as error:
+                return self.reply(400, {"error": str(error)})
+
+            try:
+                route, model, answer = answer_question(
+                    latest["content"], messages[:-1], ask_model,
+                    router_model, answer_models, policy=policy,
+                )
+            except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
+                return self.reply(502, {"error": "Could not get an answer from the provider"})
+
+            return self.reply(200, {
+                "message": {"role": "assistant", "content": answer},
+                "tier": route,
+                "model": model,
+            })
+
+        def reply(self, status, payload):
+            self.write_response(status, json.dumps(payload).encode("utf-8"), "application/json")
+
+        def write_response(self, status, body, content_type):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+
+    with ThreadingHTTPServer((host, port), Handler) as server:
+        print(f"Gateway listening on {host}:{server.server_port}", flush=True)
+        server.serve_forever()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", nargs="?", choices=("ask", "serve"), default="ask")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=os.environ.get("PORT", "8000"))
+    args = parser.parse_args()
+    if args.command == "ask":
+        return interactive_main()
+
+    names = ("LLM_BASE_URL", "LLM_API_KEY", "ROUTER_MODEL", "CHEAP_MODEL", "GREAT_MODEL")
+    missing = [name for name in names if not os.environ.get(name, "").strip()]
+    if missing:
+        parser.error("Set these environment variables first: " + ", ".join(missing))
+    ask_model = partial(call_model, os.environ["LLM_BASE_URL"], os.environ["LLM_API_KEY"])
+    answer_models = {"cheap": os.environ["CHEAP_MODEL"], "great": os.environ["GREAT_MODEL"]}
+    access_code = os.environ.get("CHAT_ACCESS_CODE", "").strip()
+    if args.host != "127.0.0.1" and not access_code:
+        parser.error("Set CHAT_ACCESS_CODE before listening on a non-loopback address.")
+    serve(ask_model, os.environ["ROUTER_MODEL"], answer_models, args.port, args.host, access_code)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
