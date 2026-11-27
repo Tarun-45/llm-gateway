@@ -16,13 +16,22 @@ Run `python gateway.py` and type your question. Press Enter on an empty line to 
 
 ## Use the web chat
 
-Run `python gateway.py serve` and open `http://127.0.0.1:8000` in your browser. Type a question and press **Send**. The reply shows which model answered. **New chat** clears the conversation.
+Start the gateway with `python gateway.py serve`. In a second PowerShell terminal, install and run the Python-only Streamlit UI.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run streamlit_app.py
+```
+
+Open `http://localhost:8501`. The sidebar lets you choose a routing policy and inspect model calls, latency, and estimated costs under **Usage**. **New chat** clears the conversation and keeps usage records for the current Streamlit session.
+
+Set `$env:GATEWAY_URL` before starting Streamlit if the gateway runs at a different URL. The original web chat is also available at `http://127.0.0.1:8000`.
 
 ## Deploy on Render
 
-Push this folder to a Git repository connected to Render. In the Render dashboard, select **New → Blueprint**, then connect the repository. The included `render.yaml` sets up a single free web service with Groq's GPT-OSS 20B and 120B models.
+The included `render.yaml` defines two free web services. `llm-gateway` serves the API with Groq's GPT-OSS 20B and 120B models. `llm-gateway-streamlit` serves the Streamlit UI.
 
-Enter your Groq key as `LLM_API_KEY` in Render. Render provides the public URL after the build succeeds. Visitors can send questions using the service's Groq quota.
+Set `LLM_API_KEY` on the gateway service and set `GATEWAY_URL` on the Streamlit service to the gateway's public HTTPS URL. Open the Streamlit service's public URL once its deploy is live. Visitors can send questions using the gateway's Groq quota.
 
 ## Ask over HTTP
 

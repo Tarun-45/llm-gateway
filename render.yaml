@@ -19,3 +19,13 @@ services:
         value: '{"openai/gpt-oss-20b":[0.075,0.30],"openai/gpt-oss-120b":[0.15,0.60]}'
       - key: LLM_API_KEY
         sync: false
+  - type: web
+    name: llm-gateway-streamlit
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt && python -B -m unittest
+    startCommand: python -m streamlit run streamlit_app.py --server.address=0.0.0.0 --server.port="$PORT"
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: GATEWAY_URL
+        sync: false
