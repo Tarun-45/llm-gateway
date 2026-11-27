@@ -39,6 +39,22 @@ def format_cost(cost):
     return "Unknown" if cost is None else f"${cost:.6f}"
 
 
+def show_response_details(result):
+    st.text(f"Answer model  {result['model']}")
+    tier, latency, cost = st.columns(3)
+    tier.metric("Routing tier", result["tier"].title())
+    latency.metric("Total latency", f"{result['latency_ms']:,.0f} ms")
+    cost.metric("Estimated cost", format_cost(result["cost_usd"]))
+    st.caption(f"Request ID {result['request_id']}")
+    st.dataframe(result["attempts"], hide_index=True)
+
+
+def show_answer(result):
+    st.markdown(result["message"]["content"])
+    with st.expander("Response details"):
+        show_response_details(result)
+
+
 def show_usage(requests):
     if not requests:
         st.info("Send a message to see model usage here.")
@@ -54,20 +70,15 @@ def show_usage(requests):
     for prompt, result in reversed(requests):
         label = " ".join(prompt.split())[:80]
         with st.expander(f"{result['model']} · {label}"):
-            st.caption(
-                f"{result['tier'].title()} tier · {result['latency_ms']:,.0f} ms · "
-                f"{format_cost(result['cost_usd'])}"
-            )
-            st.caption(f"Request ID {result['request_id']}")
-            st.dataframe(result["attempts"], hide_index=True)
+            show_response_details(result)
 
 
 def main():
     st.set_page_config(page_title="LLM Gateway")
     st.title("LLM Gateway")
     state = st.session_state
-    state.setdefault("messages", [])
     state.setdefault("requests", [])
+    state.setdefault("chat_start", len(state.requests) - len(state.get("messages", [])) // 2)
 
     view = st.sidebar.radio("View", ["Chat", "Usage"])
     policy = POLICIES[st.sidebar.selectbox("Routing policy", list(POLICIES))]
@@ -76,11 +87,15 @@ def main():
         return
 
     if st.sidebar.button("New chat"):
-        state.messages = []
+        state.chat_start = len(state.requests)
 
-    for message in state.messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+    history = []
+    for question, result in state.requests[state.chat_start:]:
+        history.extend([{"role": "user", "content": question}, result["message"]])
+        with st.chat_message("user"):
+            st.markdown(question)
+        with st.chat_message("assistant"):
+            show_answer(result)
 
     prompt = st.chat_input("Ask a question")
     if not prompt or not prompt.strip():
@@ -92,15 +107,12 @@ def main():
     with st.chat_message("assistant"):
         try:
             with st.spinner("Waiting for the gateway…"):
-                result = ask_gateway([*state.messages, user_message], policy)
+                result = ask_gateway([*history, user_message], policy)
         except RuntimeError as error:
             st.error(str(error))
             return
-        answer = result["message"]
-        state.messages.extend([user_message, answer])
         state.requests.append((prompt, result))
-        st.markdown(answer["content"])
-        st.caption(f"{result['tier'].title()} tier · {result['model']}")
+        show_answer(result)
 
 
 if __name__ == "__main__":
