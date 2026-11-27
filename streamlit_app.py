@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -28,6 +29,7 @@ def ask_gateway(messages, policy):
                 detail = None
         raise RuntimeError(detail or f"Gateway returned HTTP {error.code}.") from error
     except (URLError, TimeoutError) as error:
+        logging.warning("Gateway request to %s failed: %s", GATEWAY_URL, error)
         raise RuntimeError("Could not reach the gateway or the request timed out.") from error
     except ValueError as error:
         raise RuntimeError("The gateway returned an invalid response.") from error
