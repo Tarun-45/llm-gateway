@@ -1,2 +1,1 @@
-streamlit>=1.40,<2
-altair>=5,<7
+# Gateway and web chat use only the Python standard library.

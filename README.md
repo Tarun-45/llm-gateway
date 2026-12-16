@@ -16,22 +16,15 @@ Run `python gateway.py` and type your question. Press Enter on an empty line to 
 
 ## Use the web chat
 
-Start the gateway with `python gateway.py serve`. In a second PowerShell terminal, install and run the Python-only Streamlit UI.
-
-```powershell
-python -m pip install -r requirements.txt
-python -m streamlit run streamlit_app.py
-```
-
-Open `http://localhost:8501`. The sidebar lets you choose a routing policy and inspect model calls, latency, and estimated costs under **Usage**. **New chat** clears the conversation and keeps usage records for the current Streamlit session.
-
-Set `$env:GATEWAY_URL` before starting Streamlit if the gateway runs at a different URL. The original web chat is also available at `http://127.0.0.1:8000`.
+Run `python gateway.py serve` and open http://127.0.0.1:8000. The same process serves chat, usage, the published benchmark and the API. Usage saves prompts and replies in browser local storage. New chat clears the conversation but keeps usage.
 
 ## Deploy on Render
 
-The included `render.yaml` defines two free web services. `llm-gateway` serves the API with Groq's GPT-OSS 20B and 120B models. `llm-gateway-streamlit` serves the Streamlit UI.
+Deploy main on the existing gateway service. Use the repository root, Python runtime, build command `python -B -m unittest`, start command `python -B gateway.py serve --host 0.0.0.0` and health check `/health`. The gateway reads Render's PORT automatically.
 
-Set `LLM_API_KEY` on the gateway service. The Blueprint points the Streamlit service at the existing gateway's public HTTPS URL through `GATEWAY_URL`. Update that value when deploying to a different gateway. Visitors can send questions using the gateway's Groq quota.
+For a new deployment, create a Blueprint from `render.yaml` and enter the Groq key as LLM_API_KEY in Render. Visitors can consume the connected Groq quota.
+
+Verify /health and send a question at / on the same URL before suspending any previous Streamlit service. No GATEWAY_URL is needed.
 
 ## Ask over HTTP
 

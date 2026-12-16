@@ -34,12 +34,23 @@
       <h1 id="usage-title">Usage</h1>
       <p id="usage-total" role="status"></p>
       <p id="usage-save-status" hidden>Browser storage is unavailable or full. Recent replies may disappear when you close this tab.</p>
+      <details id="benchmark">
+        <summary>Routing benchmark</summary>
+        <div id="results"></div>
+      </details>
       <div id="usage-list"></div>
     </section>
   </main>
   <footer id="chat-footer">
     <form id="chat">
-      <label for="question">Your question</label>
+      <label>Routing
+        <select id="policy">
+          <option value="auto">Automatic</option>
+          <option value="cheap">Always cheap</option>
+          <option value="great">Always strong</option>
+        </select>
+      </label>
+      <label for="question" hidden>Your question</label>
       <div class="composer">
         <textarea id="question" rows="2" maxlength="12000" placeholder="Type a question…" required></textarea>
         <button id="send" type="submit">Send</button>

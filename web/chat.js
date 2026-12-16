@@ -163,6 +163,7 @@ function responseSummary(result) {
 
 function showCallDetails(result) {
   const summary = metricGrid([
+    ["Request ID", result.request_id],
     ["Answer model", result.model],
     ["Tier", result.tier === "cheap" ? "Cheap" : "Great"],
     ["Total time", time(result.latency_ms)],
@@ -241,6 +242,30 @@ function renderUsage() {
   }));
 }
 
+document.querySelector("#benchmark").addEventListener("toggle", async (event) => {
+  const results = document.querySelector("#results");
+  if (!event.target.open || results.childElementCount) return;
+  results.textContent = "Loading benchmark...";
+  try {
+    const response = await fetch("/benchmark-results.json");
+    if (!response.ok) throw new Error();
+    const report = await response.json();
+    results.textContent = "Scored tasks from " + report.completed_at.slice(0, 10) + " UTC";
+    for (const option of document.querySelector("#policy").options) {
+      const tasks = report.details[option.value].filter(task => task.passed != null);
+      const total = tasks.reduce((sum, task) => sum + (task.cost_usd ?? 0), 0);
+      results.append(metricGrid([
+        [option.text, tasks.filter(task => task.passed).length + "/" + tasks.length + " passed"],
+        ["Recorded cost", cost(total, false)],
+        ["Missing costs", tasks.filter(task => task.cost_usd == null).length],
+        ["Request errors", tasks.filter(task => task.error != null).length],
+      ]));
+    }
+  } catch {
+    results.textContent = "Benchmark unavailable.";
+  }
+});
+
 function switchView(showUsage) {
   document.querySelector("#conversation").hidden = showUsage;
   document.querySelector("#chat-footer").hidden = showUsage;
@@ -300,7 +325,7 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch("/v1/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [...history, user] }),
+      body: JSON.stringify({ policy: document.querySelector("#policy").value, messages: [...history, user] }),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "The request failed.");

@@ -25,6 +25,10 @@ def serve(ask_model, router_model, answer_models, port, host="127.0.0.1", *, pri
         def do_GET(self):
             if self.path == "/health":
                 return self.reply(200, {"status": "ok"})
+            if self.path == "/benchmark-results.json":
+                report = WEB_ROOT.parent / "benchmark-results.json"
+                if report.is_file():
+                    return self.write_response(200, report.read_bytes(), "application/json")
             asset = ASSETS.get(self.path)
             if asset is None:
                 return self.reply(404, {"error": "Unknown endpoint"})
